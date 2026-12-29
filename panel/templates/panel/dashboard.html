@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Minecraft</title>
+</head>
+<body>
+  <main>
+    <h1>Panel del Servidor de Minecraft</h1>
+
+    {% if estado.online %}
+      <p><strong>Estado:</strong> En línea 🟢</p>
+      <ul>
+        <li><strong>Dirección local:</strong> {{ estado.host }}:{{ estado.port }}</li>
+        <li><strong>Versión:</strong> {{ estado.version }}</li>
+        <li><strong>Descripción (MOTD):</strong> {{ estado.motd }}</li>
+        <li><strong>Latencia (Ping):</strong> {{ estado.latencia }} ms</li>
+        <li><strong>Jugadores:</strong> {{ estado.jugadores_online }} / {{ estado.jugadores_max }}</li>
+      </ul>
+
+      <h2>Jugadores conectados</h2>
+      {% if estado.lista_jugadores %}
+        <ul>
+          {% for nombre in estado.lista_jugadores %}
+            <li>{{ nombre }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No hay jugadores conectados en este momento.</p>
+      {% endif %}
+    {% else %}
+      <p><strong>Estado:</strong> Apagado 🔴</p>
+      <p>No se pudo conectar con <code>{{ estado.host }}:{{ estado.port }}</code>. Verifica que el servidor de Minecraft esté encendido.</p>
+    {% endif %}
+
+    <p><a href="{% url 'dashboard' %}">Actualizar estado</a></p>
+  </main>
+</body>
+</html>

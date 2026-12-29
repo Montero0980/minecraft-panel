@@ -12,6 +12,16 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+MC_SERVER_HOST = os.getenv('MC_SERVER_HOST', '127.0.0.1')
+MC_SERVER_PORT = int(os.getenv('MC_SERVER_PORT', 25565))
+MC_SERVER_DIR = os.getenv('MC_SERVER_DIR', '')
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
