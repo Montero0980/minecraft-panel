@@ -1,94 +1,131 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de Minecraft</title>
+  <link rel="stylesheet" href="{% static 'panel/styles.css' %}">
 </head>
 <body>
   <header>
     <nav>
-      <strong>Panel de Minecraft</strong> |
-      {% if user.is_authenticated %}
-        Hola, {{ user.username }}
-        <form method="post" action="{% url 'logout' %}" style="display:inline;">
-          {% csrf_token %}
-          <button type="submit">Cerrar sesión</button>
-        </form>
-      {% else %}
-        <a href="{% url 'login' %}">Iniciar sesión (Admin)</a>
-      {% endif %}
+      <a href="{% url 'dashboard' %}" class="brand">
+        <img src="{% static 'panel/server-icon.png' %}" alt="Ícono del servidor" class="server-icon">
+        <span>Panel de Minecraft</span>
+      </a>
+
+      <div class="nav-user">
+        {% if user.is_authenticated %}
+          <span>Admin: <strong>{{ user.username }}</strong></span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Cerrar sesión</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-secondary">Iniciar sesión</a>
+        {% endif %}
+      </div>
     </nav>
-    <hr>
   </header>
 
   <main>
     {% if messages %}
-      <ul>
+      <ul class="messages">
         {% for message in messages %}
-          <li><strong>{{ message }}</strong></li>
+          <li class="alert {{ message.tags }}">{{ message }}</li>
         {% endfor %}
       </ul>
     {% endif %}
 
-    <h1>Estado del Servidor</h1>
-    {% if estado.online %}
-      <p><strong>Estado:</strong> En línea 🟢</p>
-      <ul>
-        <li><strong>Dirección local:</strong> {{ estado.host }}:{{ estado.port }}</li>
-        <li><strong>Versión:</strong> {{ estado.version }}</li>
-        <li><strong>Descripción (MOTD):</strong> {{ estado.motd }}</li>
-        <li><strong>Latencia (Ping):</strong> {{ estado.latencia }} ms</li>
-        <li><strong>Jugadores:</strong> {{ estado.jugadores_online }} / {{ estado.jugadores_max }}</li>
-      </ul>
+    <!-- Tarjeta de estado en vivo -->
+    <section class="card">
+      <div class="card-header">
+        <h1>Estado del Servidor</h1>
+        <div style="display:flex; align-items:center; gap:0.8rem;">
+          {% if estado.online %}
+            <span class="status-badge status-online">En línea</span>
+          {% else %}
+            <span class="status-badge status-offline">Apagado</span>
+          {% endif %}
+          <a href="{% url 'dashboard' %}" class="btn btn-secondary">Actualizar</a>
+        </div>
+      </div>
 
-      <h2>Jugadores conectados</h2>
-      {% if estado.lista_jugadores %}
-        <ul>
-          {% for nombre in estado.lista_jugadores %}
-            <li>{{ nombre }}</li>
+      {% if estado.online %}
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Dirección local</span>
+            <span class="stat-value">{{ estado.host }}:{{ estado.port }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Versión</span>
+            <span class="stat-value">{{ estado.version }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Jugadores</span>
+            <span class="stat-value">{{ estado.jugadores_online }} / {{ estado.jugadores_max }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Latencia (Ping)</span>
+            <span class="stat-value">{{ estado.latencia }} ms</span>
+          </div>
+        </div>
+
+        <p class="muted" style="margin-bottom: 1rem;"><strong>MOTD:</strong> {{ estado.motd }}</p>
+
+        <h2 style="margin-bottom: 0.6rem;">Jugadores conectados</h2>
+        {% if estado.lista_jugadores %}
+          <ul class="player-list">
+            {% for nombre in estado.lista_jugadores %}
+              <li class="player-item"><strong>{{ nombre }}</strong></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No hay jugadores conectados en este momento.</p>
+        {% endif %}
+      {% else %}
+        <p class="muted">No se pudo conectar con <code>{{ estado.host }}:{{ estado.port }}</code>. Verifica que tu servidor local esté encendido.</p>
+      {% endif %}
+    </section>
+
+    <!-- Tarjeta de Whitelist -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Whitelist ({{ whitelist|length }})</h2>
+      </div>
+
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'agregar_jugador' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="text" name="nombre" placeholder="Nombre exacto de Minecraft (cuenta oficial)" required>
+          <button type="submit" class="btn">+ Agregar jugador</button>
+        </form>
+      {% else %}
+        <p class="muted" style="margin-bottom: 1rem;">Inicia sesión como administrador para agregar o quitar jugadores.</p>
+      {% endif %}
+
+      {% if whitelist %}
+        <ul class="player-list">
+          {% for jugador in whitelist %}
+            <li class="player-item">
+              <div>
+                <strong>{{ jugador.name }}</strong><br>
+                <span class="uuid">{{ jugador.uuid }}</span>
+              </div>
+              {% if user.is_authenticated %}
+                <form method="post" action="{% url 'eliminar_jugador' jugador.name %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">Quitar</button>
+                </form>
+              {% endif %}
+            </li>
           {% endfor %}
         </ul>
       {% else %}
-        <p>No hay jugadores conectados en este momento.</p>
+        <p class="muted">La whitelist está vacía o no se encontró <code>whitelist.json</code>.</p>
       {% endif %}
-    {% else %}
-      <p><strong>Estado:</strong> Apagado 🔴</p>
-      <p>No se pudo conectar con <code>{{ estado.host }}:{{ estado.port }}</code>.</p>
-    {% endif %}
-
-    <p><a href="{% url 'dashboard' %}">Actualizar estado</a></p>
-
-    <hr>
-    <h2>Whitelist ({{ whitelist|length }})</h2>
-
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'agregar_jugador' %}">
-        {% csrf_token %}
-        <input type="text" name="nombre" placeholder="Nombre exacto de Minecraft" required>
-        <button type="submit">Agregar a Whitelist</button>
-      </form>
-    {% else %}
-      <p><em>Inicia sesión como administrador para agregar o quitar jugadores.</em></p>
-    {% endif %}
-
-    {% if whitelist %}
-      <ul>
-        {% for jugador in whitelist %}
-          <li>
-            <strong>{{ jugador.name }}</strong> (<code>{{ jugador.uuid }}</code>)
-            {% if user.is_authenticated %}
-              <form method="post" action="{% url 'eliminar_jugador' jugador.name %}" style="display:inline;">
-                {% csrf_token %}
-                <button type="submit">Quitar</button>
-              </form>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>La whitelist está vacía o no se encontró <code>whitelist.json</code> en <code>MC_SERVER_DIR</code>.</p>
-    {% endif %}
+    </section>
   </main>
 </body>
 </html>

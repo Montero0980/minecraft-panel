@@ -1,19 +1,25 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Iniciar sesión - Panel de Minecraft</title>
+  <link rel="stylesheet" href="{% static 'panel/styles.css' %}">
 </head>
 <body>
   <main>
-    <h1>Iniciar sesión</h1>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit">Entrar</button>
-      <a href="{% url 'dashboard' %}">Volver</a>
-    </form>
+    <section class="card login-box">
+      <h1 style="margin-bottom: 1rem;">Acceso de Administrador</h1>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div style="display:flex; gap:0.8rem; margin-top: 1rem;">
+          <button type="submit" class="btn">Entrar</button>
+          <a href="{% url 'dashboard' %}" class="btn btn-secondary">Volver</a>
+        </div>
+      </form>
+    </section>
   </main>
 </body>
 </html>
