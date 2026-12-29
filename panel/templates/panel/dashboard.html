@@ -6,9 +6,32 @@
   <title>Panel de Minecraft</title>
 </head>
 <body>
-  <main>
-    <h1>Panel del Servidor de Minecraft</h1>
+  <header>
+    <nav>
+      <strong>Panel de Minecraft</strong> |
+      {% if user.is_authenticated %}
+        Hola, {{ user.username }}
+        <form method="post" action="{% url 'logout' %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit">Cerrar sesión</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Iniciar sesión (Admin)</a>
+      {% endif %}
+    </nav>
+    <hr>
+  </header>
 
+  <main>
+    {% if messages %}
+      <ul>
+        {% for message in messages %}
+          <li><strong>{{ message }}</strong></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <h1>Estado del Servidor</h1>
     {% if estado.online %}
       <p><strong>Estado:</strong> En línea 🟢</p>
       <ul>
@@ -31,10 +54,41 @@
       {% endif %}
     {% else %}
       <p><strong>Estado:</strong> Apagado 🔴</p>
-      <p>No se pudo conectar con <code>{{ estado.host }}:{{ estado.port }}</code>. Verifica que el servidor de Minecraft esté encendido.</p>
+      <p>No se pudo conectar con <code>{{ estado.host }}:{{ estado.port }}</code>.</p>
     {% endif %}
 
     <p><a href="{% url 'dashboard' %}">Actualizar estado</a></p>
+
+    <hr>
+    <h2>Whitelist ({{ whitelist|length }})</h2>
+
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'agregar_jugador' %}">
+        {% csrf_token %}
+        <input type="text" name="nombre" placeholder="Nombre exacto de Minecraft" required>
+        <button type="submit">Agregar a Whitelist</button>
+      </form>
+    {% else %}
+      <p><em>Inicia sesión como administrador para agregar o quitar jugadores.</em></p>
+    {% endif %}
+
+    {% if whitelist %}
+      <ul>
+        {% for jugador in whitelist %}
+          <li>
+            <strong>{{ jugador.name }}</strong> (<code>{{ jugador.uuid }}</code>)
+            {% if user.is_authenticated %}
+              <form method="post" action="{% url 'eliminar_jugador' jugador.name %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit">Quitar</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>La whitelist está vacía o no se encontró <code>whitelist.json</code> en <code>MC_SERVER_DIR</code>.</p>
+    {% endif %}
   </main>
 </body>
 </html>
